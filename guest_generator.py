@@ -68,9 +68,9 @@ class Config:
         "SAC": "es", "LK": "en", "VN": "vi", "BR": "pt", "NA": "en"
     }
 
-    BRAND = "Ꭺɪᴍʙᴏᴛ"
+    BRAND = "DIABLO"
     PASSWORD_PREFIX = "DIABLO"
-    NICK_PREFIX = "A!M"
+    NICK_PREFIX = "DIABLO"
 
 
 # Regional IP pools for authentic MajorLogin registration
