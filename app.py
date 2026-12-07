@@ -528,7 +528,7 @@ def _current_user(request):
 
 
 def load_app_settings() -> dict:
-    defaults = {"nickname_prefixes": ["A!M", "AlM", "AI?"], "nickname_attempts": 1}
+    defaults = {"nickname_prefixes": ["DIABLO", "HASIB", "SIFAT"], "nickname_attempts": 1}
     try:
         with open(APP_SETTINGS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
