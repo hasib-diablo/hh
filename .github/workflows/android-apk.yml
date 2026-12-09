@@ -1,0 +1,67 @@
+name: Build DIABLO GLORY Phone APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '*.py'
+      - 'templates/**'
+      - 'assets/**'
+      - 'requirements.txt'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Bundle backend files for on-device extraction
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/assets
+          python3 - <<'PY'
+          import os, zipfile
+          root = os.getcwd()
+          output = 'android/app/src/main/assets/backend.zip'
+          with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as z:
+              for name in os.listdir(root):
+                  path = os.path.join(root, name)
+                  if name.endswith('.py') and os.path.isfile(path):
+                      z.write(path, name)
+              for folder in ('templates', 'assets'):
+                  if os.path.isdir(folder):
+                      for base, _, files in os.walk(folder):
+                          for filename in files:
+                              path = os.path.join(base, filename)
+                              z.write(path, os.path.relpath(path, root))
+          print('Bundled', output, os.path.getsize(output), 'bytes')
+          PY
+
+      - name: Build Android APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DIABLO-GLORY-PHONE-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
