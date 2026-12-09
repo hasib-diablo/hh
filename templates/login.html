@@ -149,6 +149,12 @@ form .btn#submit-btn{width:100%;min-height:52px;margin-top:10px;border-radius:15
 let mode = "login";
 
 function getDeviceId(){
+    try{
+        if(window.DiabloDevice && typeof window.DiabloDevice.getDeviceId === "function"){
+            const nativeId = window.DiabloDevice.getDeviceId();
+            if(/^[a-f0-9]{64}$/.test(nativeId)) return nativeId;
+        }
+    }catch(e){}
     let id = localStorage.getItem("DIABLO_device_id");
     if(!id){
         const bytes = new Uint8Array(32);
