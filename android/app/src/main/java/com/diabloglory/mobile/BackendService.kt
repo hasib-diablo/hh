@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.Process
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -25,6 +26,8 @@ class BackendService : Service() {
     private val executor = Executors.newSingleThreadExecutor()
     private val channelId = "diablo_backend_status"
     private val notificationId = 4401
+    @Volatile private var backendStarted = false
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -48,21 +51,34 @@ class BackendService : Service() {
             startForeground(notificationId, notification)
         }
 
-        executor.execute {
+        if (!backendStarted) {
+            backendStarted = true
             try {
-                val backendDir = File(filesDir, "diablo_backend")
-                installBackendAssets(backendDir)
-                if (!Python.isStarted()) {
-                    Python.start(AndroidPlatform(applicationContext))
+                val pm = getSystemService(PowerManager::class.java)
+                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DIABLO:Backend").apply {
+                    setReferenceCounted(false)
+                    acquire()
                 }
-                Python.getInstance()
-                    .getModule("embedded_runner")
-                    .callAttr("run", backendDir.absolutePath)
             } catch (t: Throwable) {
-                Log.e("DIABLO", "Local Python backend failed", t)
-                Handler(Looper.getMainLooper()).post {
-                    val nm = getSystemService(NotificationManager::class.java)
-                    nm.notify(notificationId, buildErrorNotification(t.message ?: "Backend startup failed"))
+                Log.w("DIABLO", "Wake lock unavailable", t)
+            }
+
+            executor.execute {
+                try {
+                    val backendDir = File(filesDir, "diablo_backend")
+                    installBackendAssets(backendDir)
+                    if (!Python.isStarted()) {
+                        Python.start(AndroidPlatform(applicationContext))
+                    }
+                    Python.getInstance()
+                        .getModule("embedded_runner")
+                        .callAttr("run", backendDir.absolutePath)
+                } catch (t: Throwable) {
+                    Log.e("DIABLO", "Local Python backend failed", t)
+                    Handler(Looper.getMainLooper()).post {
+                        val nm = getSystemService(NotificationManager::class.java)
+                        nm.notify(notificationId, buildErrorNotification(t.message ?: "Backend startup failed"))
+                    }
                 }
             }
         }
@@ -72,7 +88,7 @@ class BackendService : Service() {
     private fun installBackendAssets(destination: File) {
         destination.mkdirs()
         val marker = File(destination, ".bundle_version")
-        val version = "1"
+        val version = BuildConfig.VERSION_CODE.toString()
         if (marker.exists() && marker.readText() == version) return
 
         assets.open("backend.zip").use { input ->
@@ -143,8 +159,7 @@ class BackendService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         Handler(Looper.getMainLooper()).postDelayed({
-            // The embedded Python server and its bot tasks share this app process.
-            // Terminating the process guarantees the local server stops as well.
+            // Python and the local server share this process; killing it ends all bot tasks.
             Process.killProcess(Process.myPid())
         }, 250)
     }
@@ -152,6 +167,9 @@ class BackendService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        try {
+            wakeLock?.let { if (it.isHeld) it.release() }
+        } catch (_: Exception) { }
         executor.shutdownNow()
         super.onDestroy()
     }
