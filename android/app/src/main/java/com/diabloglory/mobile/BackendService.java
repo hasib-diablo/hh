@@ -103,7 +103,7 @@ public class BackendService extends Service {
             throw new IllegalStateException("Cannot create private backend directory");
         }
         File marker = new File(destination, ".bundle_version");
-        String version = String.valueOf(BuildConfig.VERSION_CODE);
+        String version = "1";
         if (marker.isFile() && version.equals(readText(marker))) return;
 
         File archive = new File(getCacheDir(), "backend-install.zip");
