@@ -3,7 +3,7 @@
 <head>
 <meta name="theme-color" content="#060607">
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>DIABLO GLORY — Panel</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
@@ -20,9 +20,9 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;color-scheme:dark;background:var(--bg)}
-html,body{min-height:100%}
-body{position:relative;background:var(--bg);color:var(--text);font-size:13.5px;line-height:1.5;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+html{-webkit-text-size-adjust:100%;color-scheme:dark;background:var(--bg);min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto!important;touch-action:pan-y}
+html,body{min-height:100%;height:auto}
+body{position:relative;background:var(--bg);color:var(--text);font-size:13.5px;line-height:1.5;overflow-x:hidden;overflow-y:visible!important;-webkit-overflow-scrolling:touch;touch-action:pan-y;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
   background:
     radial-gradient(38% 34% at 14% 8%,rgba(255,61,84,.14),transparent 70%),
@@ -94,7 +94,7 @@ input[type=text],input[type=password],input[type=number],input[type=search],inpu
 .avatar-menu button.danger:hover{color:var(--red)}
 .avatar-menu>div{padding:8px 12px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:800}
 
-.shell{width:min(100% - 32px,940px);margin:0 auto;padding:18px 0 124px}
+.shell{width:min(100% - 32px,940px);margin:0 auto;padding:18px 0 calc(150px + env(safe-area-inset-bottom));min-height:calc(100vh - 64px);}
 
 .buy-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;margin-bottom:14px;border-radius:var(--radius);background:linear-gradient(120deg,rgba(255,61,84,.16),rgba(255,181,71,.07));border:1px solid rgba(255,181,71,.24);cursor:pointer;transition:transform .25s var(--ease),border-color .25s;animation:rise .5s var(--ease) both}
 .buy-banner:hover{transform:translateY(-2px);border-color:rgba(255,181,71,.5)}
@@ -275,7 +275,7 @@ button.gc-pill-btn.del-ic{padding:0;color:#fca5a5;background:rgba(248,113,113,.0
 .tx-amt{font:900 13px "JetBrains Mono",monospace}
 .tx-amt.in{color:var(--green)}.tx-amt.out{color:var(--accent-2)}
 
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:200;display:flex;align-items:center;justify-content:space-around;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(8,8,10,.86);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border-top:1px solid var(--line-2);box-shadow:0 -14px 40px -16px rgba(0,0,0,.9)}
+.nav{position:fixed;left:0;right:0;bottom:0;bottom:env(safe-area-inset-bottom,0px);z-index:200;display:flex;align-items:center;justify-content:space-around;gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(8,8,10,.86);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border-top:1px solid var(--line-2);box-shadow:0 -14px 40px -16px rgba(0,0,0,.9)}
 .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:6px 4px;border-radius:13px;font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--muted);transition:color .25s,background .25s}
 .nav-btn i{font-size:17px;transition:transform .35s var(--ease),color .25s}
 .nav-btn:hover{color:var(--text)}
