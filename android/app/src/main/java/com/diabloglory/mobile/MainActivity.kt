@@ -8,9 +8,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.webkit.SslErrorHandler
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -21,10 +23,19 @@ import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import java.net.HttpURLConnection
+import java.security.MessageDigest
 import java.net.URL
 import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
+    private inner class DeviceIdentityBridge {
+        @JavascriptInterface
+        fun getDeviceId(): String {
+            val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID) ?: "unknown-device"
+            val digest = MessageDigest.getInstance("SHA-256").digest(androidId.toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it) }
+        }
+    }
     private lateinit var webView: WebView
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
@@ -60,9 +71,34 @@ class MainActivity : ComponentActivity() {
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = false
             settings.setSupportZoom(false)
+            settings.builtInZoomControls = false
+            settings.displayZoomControls = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
             isVerticalScrollBarEnabled = true
             isHorizontalScrollBarEnabled = false
+            isNestedScrollingEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addJavascriptInterface(DeviceIdentityBridge(), "DiabloDevice")
+            setOnTouchListener { view, event ->
+                if (event.action == android.view.MotionEvent.ACTION_DOWN ||
+                    event.action == android.view.MotionEvent.ACTION_MOVE) {
+                    view.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                false
+            }
             webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                    val uri = request?.url ?: return false
+                    if (uri.scheme == "http" && uri.host == "127.0.0.1") return false
+                    return try {
+                        startActivity(Intent(Intent.ACTION_VIEW, uri))
+                        true
+                    } catch (_: Exception) {
+                        true
+                    }
+                }
+
                 override fun onReceivedSslError(view: WebView?, errorHandler: SslErrorHandler?, error: SslError?) {
                     errorHandler?.cancel()
                 }
